@@ -247,6 +247,49 @@ export class TeamService implements OnModuleInit {
     });
   }
 
+  /** 管理后台：查看用户当前团队或其个人团队（原团队）的菜单。 */
+  async getAdminTeamMenus(userId: number, scope: 'current' | 'original') {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) throw new NotFoundException('用户不存在');
+
+    const teamId = scope === 'original' ? user.id : (user.teamId ?? user.id);
+    const menus = await this.menuRepository.find({
+      where: { teamId },
+      select: ['id', 'teamId', 'title', 'categoryId', 'description', 'cover', 'price', 'createTime'],
+      order: { id: 'DESC' },
+    });
+
+    return {
+      userId: user.id,
+      currentTeamId: user.teamId ?? user.id,
+      originalTeamId: user.id,
+      scope,
+      menus,
+    };
+  }
+
+  /** 管理后台：让误加入他人团队的用户回到个人团队。 */
+  async restorePersonalTeam(userId: number) {
+    const user = await this.userRepository.findOne({ where: { id: userId } });
+    if (!user) throw new NotFoundException('用户不存在');
+    if (user.teamId === user.id && !user.isTeamLocked) {
+      throw new BadRequestException('用户当前已在自己的团队中');
+    }
+
+    user.teamId = user.id;
+    user.teamName = `Team-${user.id}`;
+    user.isTeamLocked = false;
+    await this.userRepository.save(user);
+
+    return {
+      success: true,
+      userId: user.id,
+      teamId: user.id,
+      teamName: user.teamName,
+      isTeamLocked: false,
+    };
+  }
+
   /**
    * 创建邀请短链。
    */

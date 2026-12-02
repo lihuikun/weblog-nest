@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Param, ParseIntPipe, Post, Put, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { AuthGuard } from '../auth/auth.guard';
 import { CurrentUserId } from '../common/decorators/require-role.decorator';
@@ -9,6 +9,8 @@ import { UpdateRelationshipStartDateDto } from './dto/update-relationship-start-
 import { TeamService } from './team.service';
 import { CreateCategoryDto } from '../category/dto/create-category.dto';
 import { UpdateCategoryDto } from '../category/dto/update-category.dto';
+import { RequireRole } from '../common/decorators/require-role.decorator';
+import { Role } from '../user/entities/user.entity';
 
 @ApiTags('团队管理')
 @ApiBearerAuth('bearer')
@@ -113,5 +115,25 @@ export class TeamController {
     @Param('id', ParseIntPipe) categoryId: number,
   ) {
     return this.teamService.deleteTeamCategory(userId, categoryId);
+  }
+
+  @Get('admin/users/:userId/menus/:scope')
+  @RequireRole(Role.ADMIN, Role.SUBADMIN)
+  @ApiOperation({ summary: '管理后台查看用户当前团队或原个人团队菜单' })
+  async getAdminTeamMenus(
+    @Param('userId', ParseIntPipe) userId: number,
+    @Param('scope') scope: string,
+  ) {
+    if (scope !== 'current' && scope !== 'original') {
+      throw new BadRequestException('scope 仅支持 current 或 original');
+    }
+    return this.teamService.getAdminTeamMenus(userId, scope);
+  }
+
+  @Post('admin/users/:userId/restore-personal')
+  @RequireRole(Role.ADMIN, Role.SUBADMIN)
+  @ApiOperation({ summary: '管理后台将误加入团队的用户恢复到个人团队' })
+  async restorePersonalTeam(@Param('userId', ParseIntPipe) userId: number) {
+    return this.teamService.restorePersonalTeam(userId);
   }
 }

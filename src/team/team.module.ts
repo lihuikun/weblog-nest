@@ -7,11 +7,12 @@ import { User } from '../user/entities/user.entity';
 import { TeamController } from './team.controller';
 import { TeamInvite } from './entities/team-invite.entity';
 import { TeamService } from './team.service';
+import { RoleGuard } from '../common/decorators/require-role.decorator';
 
 @Module({
   imports: [TypeOrmModule.forFeature([TeamInvite, User, Category, Order, Menu])],
   controllers: [TeamController],
-  providers: [TeamService],
+  providers: [TeamService, RoleGuard],
   exports: [TeamService],
 })
 export class TeamModule { }
